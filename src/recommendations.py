@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 from src.retrieve import retrieve
 from src.llm import ask_raw
-from src.confidence import score_claim
+from src.confidence import verify_claim
 from config.sources import COMPANY
 
 REC_QUERY = ("SAP strategic priorities: AI products, cloud growth, competition, "
@@ -68,12 +68,13 @@ def build_recommendations(n=3):
     for b in blocks:
         if not b.get("RECOMMENDATION"):
             continue
-        conf = score_claim(f"{COMPANY}: {b['RECOMMENDATION']}")
+        conf = verify_claim(f"{COMPANY}: {b['RECOMMENDATION']}")   # both stages
         recs.append({
             "recommendation": b.get("RECOMMENDATION", ""),
             "priority": b.get("PRIORITY", "Medium"),
             "expected_impact": b.get("IMPACT", ""),
             "risk": b.get("RISK", ""),
+            "valid": conf["label"] != "REJECTED",
             "confidence": conf["confidence"],
             "confidence_label": conf["label"],
             "sources": conf["source_types"],

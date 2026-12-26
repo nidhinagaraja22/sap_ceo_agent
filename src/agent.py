@@ -114,16 +114,21 @@ def recommend(goal, hits, analysis):
 
 
 # ---- STEP 5: VALIDATE ----
-def validate(recommendations):
+def validate(recommendations, hits=None):
     """Validate each recommendation against the evidence BEFORE presenting it.
     Uses the two-stage guard (cosine gate + LLM entailment). Unsupported ones are
-    flagged as rejected, so the CEO only sees recommendations the evidence backs up."""
+    flagged as rejected.
+
+    If the agent used live web search, the check runs against those web results. The stored
+    knowledge base may be older than the news the recommendation is based on."""
+    used_web = any(h["source_type"] == "live_web" for h in hits or [])
+    evidence = hits if used_web else None      # None = search the knowledge base
     validated = []
     for b in recommendations:
         text = b.get("RECOMMENDATION", "")
         if not text:
             continue
-        check = verify_claim(f"{COMPANY}: {text}")
+        check = verify_claim(f"{COMPANY}: {text}", hits=evidence)
         validated.append({
             "recommendation": text,
             "priority": b.get("PRIORITY", "Medium"),
@@ -173,7 +178,7 @@ def run_agent(goal, k=TOP_K, verbose=True):
     log("RECOMMEND", f"{len(raw_recs)} draft recommendation(s)")
 
     # 6. VALIDATE before presenting
-    recommendations = validate(raw_recs)
+    recommendations = validate(raw_recs, hits)
     n_valid = sum(1 for r in recommendations if r["valid"])
     log("VALIDATE", f"{n_valid}/{len(recommendations)} passed the evidence check")
 

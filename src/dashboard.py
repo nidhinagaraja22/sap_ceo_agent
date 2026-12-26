@@ -145,7 +145,12 @@ def render_recommendations(report):
         st.info("No recommendations in current report.")
         return
 
+    # reports built before the "valid" field existed fall back to the confidence score
+    def is_valid(r):
+        return r.get("valid", float(r.get("confidence", 0) or 0) > 0)
+
     rows = [{
+        "Status": "✅ VALID" if is_valid(r) else "❌ REJECTED",
         "Priority": (r.get("priority") or "—").title(),
         "Recommendation": r["recommendation"],
         "Impact": r.get("expected_impact", ""),
@@ -157,6 +162,7 @@ def render_recommendations(report):
     st.dataframe(
         rows, use_container_width=True, hide_index=True,
         column_config={
+            "Status": st.column_config.TextColumn(width="small"),
             "Priority": st.column_config.TextColumn(width="small"),
             "Recommendation": st.column_config.TextColumn(width="large"),
             "Confidence": conf_col(),
@@ -166,7 +172,7 @@ def render_recommendations(report):
     # flattened citations with clickable links
     cites = [
         {"Source": e["source_type"], "Title": e["title"], "Link": e["url"]}
-        for r in recs for e in r.get("citations", [])
+        for r in recs if is_valid(r) for e in r.get("citations", [])
     ]
     if cites:
         with st.expander(f"Supporting evidence ({len(cites)} citations)"):
@@ -380,6 +386,52 @@ def render_agent():
                          column_config={"Link": link_col()})
 
 
+def render_quick_answer():
+    st.subheader("💬 Quick Answer")
+    st.caption("Self-correcting RAG: route → retrieve → grade → rewrite or web fallback → "
+               "answer with citations")
+    st.divider()
+
+    question = st.text_input(
+        "Question about SAP:",
+        placeholder="e.g. What is SAP doing about AI in 2026?",
+        key="qa_question",
+    )
+    run = st.button("Get answer", type="primary", key="qa_run")
+
+    if run and question and question != st.session_state.get("qa_done_question"):
+        try:
+            with st.spinner("Checking the evidence…"):
+                from src.agent_graph import in_scope
+                from src.agentic_rag import agentic_answer
+                ok, top = in_scope(question)
+                res = agentic_answer(question, verbose=False) if ok else {
+                    "out_of_scope": True, "top": top}
+            st.session_state["qa_result"] = res
+            st.session_state["qa_done_question"] = question
+        except Exception as e:
+            st.error(f"Quick answer unavailable: {e}\n\n"
+                     "Check the LLM provider in config/settings.py.")
+
+    res = st.session_state.get("qa_result")
+    if not res:
+        return
+    if res.get("out_of_scope"):
+        st.error("🚫 That question is outside this agent's scope. It only answers strategic "
+                 f"questions about SAP. (top evidence relevance {res['top']:.2f})")
+        return
+
+    st.markdown(res["answer"])
+    with st.expander("Decisions the agent made"):
+        for t in res["trace"]:
+            st.markdown(f"**{t['step']}** — {t['detail']}")
+    with st.expander(f"Evidence used ({len(res['evidence'])})"):
+        ev = [{"No.": e["n"], "Source": e["source_type"], "Title": e["title"],
+               "Link": e["url"]} for e in res["evidence"]]
+        st.dataframe(ev, use_container_width=True, hide_index=True,
+                     column_config={"Link": link_col()})
+
+
 # ════════════════════ APP ════════════════════
 def main():
     inject_style()
@@ -405,9 +457,9 @@ def main():
     st.title("Strategic Intelligence Agent")
     st.caption(f"AI CEO advisor · evidence-grounded · {ov['last_update']}")
 
-    t_over, t_recs, t_oppr, t_sent, t_tens, t_agent = st.tabs([
+    t_over, t_recs, t_oppr, t_sent, t_tens, t_quick, t_agent = st.tabs([
         "🏠 Overview", "🎯 Recommendations", "💡 Opportunities & Risks",
-        "📈 Sentiment & Trends", "⚡ Tensions", "🧠 Strategic Agent",
+        "📈 Sentiment & Trends", "⚡ Tensions", "💬 Quick Answer", "🧠 Strategic Agent",
     ])
     with t_over:
         render_overview(report, ov)
@@ -419,6 +471,8 @@ def main():
         render_sentiment(report, intel)
     with t_tens:
         render_tensions(report)
+    with t_quick:
+        render_quick_answer()
     with t_agent:
         render_agent()
 

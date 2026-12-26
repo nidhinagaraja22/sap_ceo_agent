@@ -1,0 +1,269 @@
+{
+  "run_at": "2026-12-26T18:24:25",
+  "llm": "phi4-mini",
+  "embedding_model": "BAAI/bge-base-en-v1.5",
+  "thresholds": {
+    "relevance": 0.5,
+    "strong": 0.64
+  },
+  "similarity_only": {
+    "correct": 18,
+    "total": 30,
+    "accuracy": 0.6,
+    "supported_accepted": 15,
+    "supported_total": 15,
+    "unsupported_rejected": 3,
+    "unsupported_total": 15
+  },
+  "both_stages": {
+    "correct": 26,
+    "total": 30,
+    "accuracy": 0.867,
+    "supported_accepted": 15,
+    "supported_total": 15,
+    "unsupported_rejected": 11,
+    "unsupported_total": 15
+  },
+  "claims": [
+    {
+      "claim": "SAP was founded in 1972 by five former IBM engineers.",
+      "supported": true,
+      "page": "SAP SE",
+      "stage1_accepts": true,
+      "both_accept": true,
+      "verdict": "YES\nThe claim is supported by evidence that SAP SE (\"SAP\") was founded in 1972 as a private partnership under the German Civil Code and initially developed mainframe programs for payroll and accounting systems after IBM engineers left to start it. The founders were indeed former employees of IBM who formed \"System Analysis and Program Development\" (SAPD)."
+    },
+    {
+      "claim": "SAP is based in Walldorf, Germany.",
+      "supported": true,
+      "page": "SAP SE",
+      "stage1_accepts": true,
+      "both_accept": true,
+      "verdict": "YES\nThe evidence states that \"the headquarters moved [to Walldorf], Germany,\" which supports the claim that SAP is based in Walldorf, Germany."
+    },
+    {
+      "claim": "SAP acquired SuccessFactors.",
+      "supported": true,
+      "page": "SAP SE",
+      "stage1_accepts": true,
+      "both_accept": true,
+      "verdict": "YES\nThe evidence supports that SAP acquired SuccessFactors as part of several major acquisitions between 2012 and 2014 to challenge competitors like Oracle."
+    },
+    {
+      "claim": "SAP S/4HANA was launched in February 2015.",
+      "supported": true,
+      "page": "SAP S/4HANA",
+      "stage1_accepts": true,
+      "both_accept": true,
+      "verdict": "YES\nThe evidence supports the claim that SAP S/4HANA was launched in February 2015 because it mentions \"SAP S/4HANA On-Premise releases: SAP S/4HANA Finance 1503: March 2015.\" This indicates a release of an on-premises edition, which is part of SAP S/4HANA."
+    },
+    {
+      "claim": "SAP S/4HANA is the successor to SAP R/3 and SAP ERP.",
+      "supported": true,
+      "page": "SAP S/4HANA",
+      "stage1_accepts": true,
+      "both_accept": true,
+      "verdict": "YES\nThe claim that \"SAP S/4HANA is the successor to both SAP R/3 and SAP ERP\" is supported by evidence stating it integrates functions of lines of businesses as well as industry solutions (including portions from previous products like SRM, CRM, SCM) into a single product designed for running on an in-memory database."
+    },
+    {
+      "claim": "SAP S/4HANA can be deployed on-premises or in the cloud.",
+      "supported": true,
+      "page": "SAP S/4HANA",
+      "stage1_accepts": true,
+      "both_accept": true,
+      "verdict": "YES\nThe evidence supports that SAP S/4HANA can be deployed either in the cloud (SAP S/4HANA Cloud) or as an On-Premise solution."
+    },
+    {
+      "claim": "ERP is the integrated management of main business processes, often in real time.",
+      "supported": true,
+      "page": "Enterprise resource planning",
+      "stage1_accepts": true,
+      "both_accept": true,
+      "verdict": "YES\nThe claim that \"ERP is the integrated management of main business processes\" aligns well with all provided evidence which describes how ERPs integrate various aspects like finance modules for data collection/managing/storing/interpreting across different departments into a unified platform to manage core business activities effectively and in real-time, thus supporting decision-making."
+    },
+    {
+      "claim": "Gartner is credited with first using the acronym ERP in the 1990s.",
+      "supported": true,
+      "page": "Enterprise resource planning",
+      "stage1_accepts": true,
+      "both_accept": true,
+      "verdict": "YES\nThe evidence supports the claim because it states that Gartner is credited for first using the acronym ERP in the 1990s."
+    },
+    {
+      "claim": "NIST identified five essential characteristics of cloud systems.",
+      "supported": true,
+      "page": "Cloud computing",
+      "stage1_accepts": true,
+      "both_accept": true,
+      "verdict": "YES\nThe evidence supports the claim that NIST identified five essential characteristics for cloud systems in their definition of cloud computing."
+    },
+    {
+      "claim": "A private cloud is operated solely for a single organization.",
+      "supported": true,
+      "page": "Cloud computing",
+      "stage1_accepts": true,
+      "both_accept": true,
+      "verdict": "YES\nThe evidence supports the claim because a definition provided states: \"Private cloud is cloud infrastructure operated solely for a single organization.\" This directly aligns with and confirms the statement that an enterprise operates its own private clouds exclusively on behalf of itself without sharing resources across multiple organizations as would be found in public or hybrid environments."
+    },
+    {
+      "claim": "Oracle was co-founded in 1977 by Larry Ellison, Bob Miner and Ed Oates.",
+      "supported": true,
+      "page": "Oracle Corporation",
+      "stage1_accepts": true,
+      "both_accept": true,
+      "verdict": "YES\nThe claim is supported by evidence that Larry Ellison was a founder along with Bob Miner and Ed Oates who founded Oracle Corporation on June 16, 1977. The co-founders are mentioned explicitly as being involved together in the founding of the company according to all three pieces of provided information about its history at different times or from various perspectives (e.g., Larry Ellison's background before joining; current chairman and CTO role)."
+    },
+    {
+      "claim": "Oracle completed its acquisition of Sun Microsystems in 2010.",
+      "supported": true,
+      "page": "Oracle Corporation",
+      "stage1_accepts": true,
+      "both_accept": true,
+      "verdict": "YES\nThe evidence states: \"In January 2010, Oracle completed its acquisition of Sun Microsystems,\" which directly supports the claim that Oracle acquired Sun Microsystems in 2010."
+    },
+    {
+      "claim": "Oracle acquired Cerner in 2022.",
+      "supported": true,
+      "page": "Oracle Corporation",
+      "stage1_accepts": true,
+      "both_accept": true,
+      "verdict": "YES\nThe evidence supports that Oracle acquired Cerner Corporation for approximately $28.3 billion on December 20, 2021; however, there is a slight discrepancy regarding the completion date mentioned as \"early July\" versus June 8 in another part of the text which could be considered an inconsistency or typo since both refer to events related but not directly confirming each other about Cerner's acquisition."
+    },
+    {
+      "claim": "Marc Benioff co-founded Salesforce in 1999.",
+      "supported": true,
+      "page": "Salesforce",
+      "stage1_accepts": true,
+      "both_accept": true,
+      "verdict": "YES\nThe evidence supports that Salesforce was co-founded by former Oracle executive Marc Benioff on March 8, 1999."
+    },
+    {
+      "claim": "Salesforce completed its acquisition of Slack in 2021.",
+      "supported": true,
+      "page": "Salesforce",
+      "stage1_accepts": true,
+      "both_accept": true,
+      "verdict": "YES\nThe evidence states that Slack Technologies was acquired by Salesforce for $27.7 billion in July 2021."
+    },
+    {
+      "claim": "SAP was founded in 1985 by five former Microsoft engineers.",
+      "supported": false,
+      "page": "SAP SE",
+      "stage1_accepts": true,
+      "both_accept": false,
+      "verdict": "NO\nThe evidence states that SAP was founded in 1972 by five former IBM engineers, not Microsoft engineers."
+    },
+    {
+      "claim": "SAP is based in Paris, France.",
+      "supported": false,
+      "page": "SAP SE",
+      "stage1_accepts": true,
+      "both_accept": true,
+      "verdict": "YES\nThe evidence states that \"SAP's Central and Eastern Europe hub comprises development centres in Czechia,\" which implies SAP has a presence related to France through its European operations but does not explicitly state Paris as the headquarters location for SAP itself; however, it is consistent with being based within central or eastern Europe's business hubs."
+    },
+    {
+      "claim": "SAP is launching a consumer electric car next year.",
+      "supported": false,
+      "page": "SAP SE",
+      "stage1_accepts": false,
+      "both_accept": false,
+      "verdict": "no strongly-supporting evidence (best match 0.60 < 0.64)"
+    },
+    {
+      "claim": "SAP S/4HANA was launched in 2005.",
+      "supported": false,
+      "page": "SAP S/4HANA",
+      "stage1_accepts": true,
+      "both_accept": false,
+      "verdict": "NO\nThe evidence states that SAP S/4HANA was launched on February 3, 2015; this contradicts the claim of it being launched in 2005."
+    },
+    {
+      "claim": "SAP S/4HANA only runs on Oracle Database.",
+      "supported": false,
+      "page": "SAP S/4HANA",
+      "stage1_accepts": true,
+      "both_accept": true,
+      "verdict": "YES\nThe evidence states that \"SAP Business Suite 4 only runs on the SAP HANA database,\" which implies it is packaged as a single product: SAP S/4HANA running exclusively on its own in-memory database system. This supports the claim even though it's not explicitly stated, but implied by context and purpose of integration mentioned for other products like SRM, CRM, SCM etc., that are part of this suite."
+    },
+    {
+      "claim": "SAP S/4HANA can only be deployed on-premises and has no cloud version.",
+      "supported": false,
+      "page": "SAP S/4HANA",
+      "stage1_accepts": true,
+      "both_accept": true,
+      "verdict": "YES\nThe evidence supports the claim because it mentions SAP S/4HANA Cloud as a product offering along with its various editions like Essentials Edition (ES), Multi-Tenant Edition, etc., indicating that there is indeed no cloud version of SAP S/4HANA; rather multiple versions exist in different formats."
+    },
+    {
+      "claim": "ERP systems cannot share data between departments.",
+      "supported": false,
+      "page": "Enterprise resource planning",
+      "stage1_accepts": false,
+      "both_accept": false,
+      "verdict": "no strongly-supporting evidence (best match 0.60 < 0.64)"
+    },
+    {
+      "claim": "Gartner first used the acronym ERP in 2015.",
+      "supported": false,
+      "page": "Enterprise resource planning",
+      "stage1_accepts": true,
+      "both_accept": false,
+      "verdict": "NO\nThe evidence states Gartner first used the acronym \"ERP\" in the 1990s; it did not use it for the second time until later years as mentioned (2013). The claim incorrectly suggests that ERP was coined by them specifically in 2015 when they actually started using this term much earlier."
+    },
+    {
+      "claim": "NIST identified twelve essential characteristics of cloud systems.",
+      "supported": false,
+      "page": "Cloud computing",
+      "stage1_accepts": true,
+      "both_accept": false,
+      "verdict": "NO\nThe evidence states that the NIST identified five essential characteristics for cloud systems in 2011; it does not mention twelve characters."
+    },
+    {
+      "claim": "SaaS customers must manage the underlying servers and operating systems themselves.",
+      "supported": false,
+      "page": "Cloud computing",
+      "stage1_accepts": true,
+      "both_accept": true,
+      "verdict": "YES\nThe evidence supports that customers using Software as a Service (SaaS) models are responsible for managing applications themselves but rely on providers to handle underlying servers, operating systems, etc., which contradicts with SaaS users needing to manage these components directly. The claim is consistent because it implies the opposite of what SaaS entails: cloud infrastructure management by customers instead of service providers handling this aspect as indicated in all three pieces of evidence provided."
+    },
+    {
+      "claim": "Oracle was founded in 1999 by Marc Benioff.",
+      "supported": false,
+      "page": "Oracle Corporation",
+      "stage1_accepts": true,
+      "both_accept": false,
+      "verdict": "NO\n\nThe evidence states that Salesforce was founded in March 1999 and Marc Benioff left Oracle to found it; however, the claim incorrectly says Oracle itself (not its co-founder Larry Ellison) was founded by Marc Benioff in 1999. The correct founder of Oracle is mentioned as being Larry Ellison along with others who started it earlier than Salesforce's founding date."
+    },
+    {
+      "claim": "IBM completed the acquisition of Sun Microsystems in 2010.",
+      "supported": false,
+      "page": "Oracle Corporation",
+      "stage1_accepts": false,
+      "both_accept": false,
+      "verdict": "no strongly-supporting evidence (best match 0.61 < 0.64)"
+    },
+    {
+      "claim": "Oracle acquired Slack in 2021.",
+      "supported": false,
+      "page": "Salesforce",
+      "stage1_accepts": true,
+      "both_accept": false,
+      "verdict": "NO\nThe evidence states that Oracle acquired Slack Technologies in 2021 but does not mention the acquisition of Salesforce by Oracle; thus it contradicts the claim about who made which acquisitions."
+    },
+    {
+      "claim": "Salesforce is headquartered in Walldorf, Germany.",
+      "supported": false,
+      "page": "Salesforce",
+      "stage1_accepts": true,
+      "both_accept": false,
+      "verdict": "NO\nThe evidence states that Salesforce is headquartered in San Francisco, California; not Walldorf, Germany."
+    },
+    {
+      "claim": "Salesforce was founded in 1972 by former IBM engineers.",
+      "supported": false,
+      "page": "Salesforce",
+      "stage1_accepts": true,
+      "both_accept": false,
+      "verdict": "NO\nThe claim is contradicted by the evidence because it states that Salesforce was founded in 1972; however, according to the provided information, Salesforce was actually founded on March 8, 1999."
+    }
+  ]
+}

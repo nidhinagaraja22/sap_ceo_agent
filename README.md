@@ -17,9 +17,9 @@ The workflow is orchestrated with **LangGraph**: each step is a node in a state 
 tool choice is a real conditional edge, so the framework manages the sequencing and branching
 while the logic stays testable.
 
-The LLM runs through the Hugging Face Inference API using an open-source model (Qwen by
-default; Llama, Mistral, or Phi also work). A local Ollama model is kept as a one-line fallback.
-The rest of the stack uses only free tools: ChromaDB for the vector store, BAAI embeddings,
+The LLM is an open-source model that runs locally through Ollama (Phi-4-mini by default). The
+Hugging Face Inference API is a one-line alternative (Qwen by default; Llama, Mistral, or Phi
+also work). The rest of the stack uses only free tools: ChromaDB for the vector store, BAAI embeddings,
 FinBERT for sentiment, and Streamlit for the dashboard. No paid LLM API (OpenAI, Anthropic,
 Gemini) is used.
 
@@ -31,9 +31,9 @@ python3 -m venv venv
 source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 
-# set the Hugging Face token (free token from huggingface.co/settings/tokens)
-# put it in a .env file at the project root:  HF_TOKEN=hf_...
-# (the .env is gitignored and loaded automatically; never commit the token)
+# start the local LLM (macOS; on other systems install Ollama from ollama.com)
+brew install ollama && brew services start ollama
+ollama pull phi4-mini
 
 # build the knowledge base (run these in order)
 python -m src.collect        # collect live data    -> data/raw/latest.json
@@ -43,15 +43,26 @@ python -m src.embed          # embed into ChromaDB   -> data/chroma/
 # run the heavy analysis once and save it
 python -m src.build_report   # -> data/processed/report.json
 
+# measure how accurate the validation guard is
+python -m src.evaluate       # -> eval/results.json
+
 # run the agent from the command line (LangGraph-orchestrated)
 python -m src.agent_graph "Decide what SAP should prioritise in AI next quarter"
+
+# run the API tests (no model needed)
+python -m pytest
+
+# start the API, then open http://localhost:8000/docs to try it
+uvicorn src.api:app --reload
 
 # launch the dashboard
 streamlit run src/dashboard.py      # opens http://localhost:8501
 ```
 
-To run fully offline instead, set `LLM_PROVIDER = "ollama"` in `config/settings.py`, then
-`brew install ollama && brew services start ollama && ollama pull phi4-mini`.
+To use the Hugging Face Inference API instead, set `LLM_PROVIDER = "huggingface"` in
+`config/settings.py` and put a free token (huggingface.co/settings/tokens) in a `.env` file at
+the project root: `HF_TOKEN=hf_...`. The `.env` is gitignored and loaded automatically; never
+commit the token.
 
 
 ## 2. Architecture
@@ -94,20 +105,20 @@ reasons over it, and the results are shown on a dashboard.
 │     per-source sentiment, FinBERT    (sentiment.py)                            │
 │                                                                                │
 │   LLM access for every step goes through one door: ask_raw()  (llm.py)         │
-│     -> Hugging Face Inference API (default)  /  Ollama (fallback)               │
+│     -> Ollama, local (default)  /  Hugging Face Inference API (optional)        │
 └───────────────────────────────────┼────────────────────────────────────────────┘
                                     ▼
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │  4. DASHBOARD  (Streamlit, dark SAP theme — dashboard.py)                       │
 │     Overview · Recommendations · Opportunities & Risks · Sentiment & Trends ·  │
-│     Tensions · Strategic Agent (live LangGraph run)                            │
+│     Tensions · Quick Answer (live RAG) · Strategic Agent (live LangGraph run)  │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ## 3. Data flow
 
 Raw JSON gets cleaned and deduplicated into unique documents, those are chunked into roughly
-1087 pieces, and the pieces are embedded into ChromaDB. At query time the user's question is
+1,100 pieces, and the pieces are embedded into ChromaDB. At query time the user's question is
 embedded the same way and the closest chunks come back.
 
 There are two ways the system runs:
@@ -115,8 +126,8 @@ There are two ways the system runs:
 - The heavy analysis (opportunities, risks, sentiment, tensions, recommendations) is run
   once by `build_report.py` and saved to `report.json`. The dashboard just loads that file,
   so it opens instantly and the demo does not stall waiting on the model.
-- The "Strategic Agent" tab runs the agent live and shows the workflow steps and routing
-  decisions it makes along the way.
+- The "Quick Answer" and "Strategic Agent" tabs run live and show the workflow steps and
+  routing decisions made along the way.
 
 ## 4. The agent workflow
 
@@ -132,8 +143,10 @@ visible workflow and records every step in a trace.
 5. **Recommend.** It turns the analysis into concrete recommendations with priority, impact,
    and risk.
 6. **Validate.** Each recommendation is checked against the evidence with the two-stage guard
-   (a cosine relevance gate, then an LLM entailment check). Anything the evidence does not
-   support is marked rejected and not presented as a confident recommendation.
+   (a cosine relevance gate, then an LLM entailment check). If the agent used live web search,
+   the check runs against those web results; otherwise it searches the knowledge base. Anything
+   the evidence does not support is marked rejected and not presented as a confident
+   recommendation.
 
 ### Orchestration
 
@@ -156,6 +169,20 @@ generate an answer that cites `[n]`. A lighter corrective loop (route, retrieve,
 rewrite or web-fallback, generate) lives in `agentic_rag.py`; the agent reuses its `route`
 and `web_search` tools.
 
+### API
+
+`src/api.py` exposes the quick-answer agent over HTTP with FastAPI, so other software can use it
+without the dashboard.
+
+| Endpoint | Purpose |
+|----------|---------|
+| `GET /health` | Is the service up, and which model does it use? |
+| `POST /ask` | Send `{"question": "..."}`, get the answer, its evidence, the tool chosen, and the steps |
+
+Pydantic models define the request and response. An empty or overlong question is refused with
+status 422 before any model is called, an off-topic question comes back with `in_scope: false`,
+and an unreachable model gives 503.
+
 ## 5. Technology choices
 
 | Layer | What I used | Reason |
@@ -164,10 +191,11 @@ and `web_search` tools.
 | Chunking | `RecursiveCharacterTextSplitter` at 500/50 | small chunks retrieve precisely, overlap keeps context |
 | Embeddings | `BAAI/bge-base-en-v1.5` | open-source and good on English business text |
 | Vector store | ChromaDB (cosine, HNSW, persistent) | local, free, fast nearest-neighbour search |
-| LLM | Hugging Face Inference API, Qwen2.5-7B-Instruct (Ollama optional) | open-source models, no paid API; provider switches in one line |
+| LLM | Phi-4-mini through Ollama (Hugging Face Inference API with Qwen2.5-7B-Instruct optional) | open-source models, no paid API; provider switches in one line |
 | Orchestration | LangGraph `StateGraph` | nodes + conditional edges manage the agent workflow |
 | Sentiment | FinBERT (`ProsusAI/finbert`) | trained on financial text, unlike VADER |
 | Dashboard | Streamlit and Plotly (dark SAP theme) | quick to build and easy to read |
+| API | FastAPI and Pydantic, tested with pytest | validates requests and documents itself at `/docs` |
 | Plumbing | LangChain (text splitter), `huggingface_hub` | standard RAG and inference wiring |
 
 ## 6. Design decisions
@@ -185,16 +213,18 @@ and `web_search` tools.
   is not reliable at producing tool-call syntax, but it handles short planning and yes/no
   decisions well, so an explicit Goal-to-Validate workflow is both more reliable and easier to
   explain. LangGraph models that workflow directly as a graph.
-- The LLM runs through the Hugging Face Inference API so any approved open-source model (Qwen,
-  Llama, Mistral, Phi) can be used by changing one line, with a local Ollama fallback kept for
-  offline runs.
+- The LLM runs locally through Ollama by default, so the project works without an API key. The
+  Hugging Face Inference API can be switched on in one line to use a larger open-source model
+  (Qwen, Llama, Mistral, Phi).
 
 ## 7. The standout features
 
 The confidence guard in `confidence.py` scores every claim from how many chunks support it,
 how many different sources back it, and how relevant they are. If nothing clears the strong-
-evidence threshold the claim is rejected outright. A second LLM pass then checks the evidence
-actually entails the claim. The rule is: no evidence, no recommendation.
+evidence threshold the claim is rejected outright. For every recommendation, a second LLM pass
+then checks the evidence actually entails the claim. The rule is: no evidence, no
+recommendation. Opportunities, risks, and trends are short titles rather than full claims, so
+they get the first-stage score only.
 
 The contradiction detector in `contradiction.py` looks for places where sources disagree,
 for example a strong cloud quarter in the press versus survey doubts about S/4HANA adoption.
@@ -221,17 +251,24 @@ src/
   preprocess.py      clean, dedup, chunk
   embed.py           embed chunks into ChromaDB
   retrieve.py        shared semantic retriever
-  llm.py             LLM wrapper (Hugging Face API, or Ollama fallback)
+  llm.py             LLM wrapper (Ollama by default, or Hugging Face API)
   agent_graph.py     the agent orchestrated with LangGraph (StateGraph)
   agent.py           the same workflow as hand-written Python (fallback)
   agentic_rag.py     corrective RAG loop + route/web_search tools used by the agent
   confidence.py      evidence-grounded confidence guard (validation)
+  evaluate.py        measures the guard on the labelled claims in eval/
   contradiction.py   strategic-tension detector
   intelligence.py    opportunities, risks, trends
   sentiment.py       FinBERT market sentiment, per source
   recommendations.py strategic recommendations and CEO briefing
+  api.py             FastAPI service: GET /health, POST /ask
   build_report.py    runs all the analysis once and saves report.json
   dashboard.py       the Streamlit dashboard (dark SAP theme)
+tests/
+  test_api.py        API tests with a stand-in agent
+eval/
+  claims.json        30 labelled claims (15 supported, 15 unsupported)
+  results.json       output of src/evaluate.py
 assets/
   sap_logo.svg       logo used by st.logo and the sidebar
 data/
@@ -240,16 +277,34 @@ data/
   chroma/            persistent vector store
 ```
 
-## 9. Current numbers
+## 9. Size and evaluation
 
-- 129 raw documents, 115 after dedup, about 1087 chunks, all 3 sources working
+- 100+ documents from 3 sources, about 1,100 chunks. The sources are live, so exact counts
+  change with every collection; `python -m src.preprocess` prints them.
 - Embeddings: BAAI/bge-base-en-v1.5, 768 dimensions, ChromaDB with cosine distance
-- LLM: Hugging Face Inference API, Qwen2.5-7B-Instruct by default, temperature 0.2
+- LLM: Phi-4-mini through Ollama by default, temperature 0.2 (0 for validation)
 - Orchestration: LangGraph StateGraph, 7 nodes, 1 conditional edge
-- Market sentiment: net positive overall — DuckDuckGo news +0.400 (50 docs),
-  RSS feeds +0.317 (63 docs)
-- Report contains 3 opportunities, 3 risks, 3 trends, 3 recommendations, a CEO briefing,
-  and any detected tensions
+
+**How the validation guard is evaluated.** `python -m src.evaluate` runs 30 labelled claims
+through the guard: 15 that the Wikipedia pages in the knowledge base support, and 15 that they
+do not. Most of the unsupported ones are near misses (right company, wrong year). It reports
+accuracy for the similarity threshold alone and for both stages, so the effect of the LLM check
+is visible, and saves every verdict to `eval/results.json`.
+
+**Result** with Phi-4-mini on 26 December 2026 (147 documents, 1,143 chunks):
+
+| | Correct | True claims accepted | False claims rejected |
+|---|---|---|---|
+| Similarity threshold only | 18/30 (60%) | 15/15 | 3/15 |
+| Both stages | 26/30 (87%) | 15/15 | 11/15 |
+
+All four mistakes are false claims that the model accepted. In three of them its explanation
+contradicts its own YES. The prompt asks for the verdict first, so a next step is to ask for the
+reasoning before the verdict and measure that on new claims.
+
+**Limits.** 30 claims is a small set, and they are factual statements, while the agent's
+recommendations are advice. The score shows how well the guard spots unsupported facts, not how
+good the recommendations are. The thresholds should not be tuned on these same claims.
 
 ## 10. Where each deliverable lives
 
@@ -263,5 +318,6 @@ data/
 | Workflow orchestration | `agent_graph.py` (LangGraph StateGraph) |
 | Corrective RAG loop + agent tools (route, web search) | `agentic_rag.py` |
 | Evidence-based recommendations + validation | `recommendations.py`, `confidence.py` |
+| Validation accuracy test | `evaluate.py`, `eval/claims.json` |
 | Per-source sentiment | `sentiment.py` |
 | Executive dashboard | `dashboard.py` |

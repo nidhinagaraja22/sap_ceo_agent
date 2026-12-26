@@ -99,7 +99,7 @@ def recommend_node(state: AgentState):
 
 
 def validate_node(state: AgentState):
-    state["recommendations"] = validate(state["raw_recs"])
+    state["recommendations"] = validate(state["raw_recs"], state["hits"])
     n_valid = sum(1 for r in state["recommendations"] if r["valid"])
     return _log(state, "VALIDATE",
                 f"{n_valid}/{len(state['recommendations'])} passed the evidence check")

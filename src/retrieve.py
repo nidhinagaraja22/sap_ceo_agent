@@ -48,6 +48,22 @@ def retrieve(query, k=TOP_K, source_type=None):
     return hits
 
 
+def score_hits(query, hits):
+    """Score evidence we already hold against a query, best match first.
+
+    Live web results come back without a similarity score, so they are embedded here with the
+    same model as the knowledge base. That puts both on the same 0-to-1 scale."""
+    hits = [h for h in hits if (h.get("text") or "").strip()]
+    if not hits:
+        return []
+    model, _ = _lazy()
+    vecs = model.encode([BGE_QUERY_PREFIX + query] + [h["text"] for h in hits],
+                        normalize_embeddings=True)
+    sims = [float(v @ vecs[0]) for v in vecs[1:]]     # normalised, so dot product = cosine
+    scored = [{**h, "score": round(s, 4)} for h, s in zip(hits, sims)]
+    return sorted(scored, key=lambda h: h["score"], reverse=True)
+
+
 if __name__ == "__main__":
     # smoke test
     for h in retrieve("SAP cloud growth and RISE strategy", k=5):

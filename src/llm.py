@@ -31,6 +31,10 @@ HF_TIMEOUT = 60   # seconds — fail fast instead of hanging the dashboard
 _ollama_cache = {}
 
 
+class LLMError(RuntimeError):
+    """The language model could not be reached or did not answer."""
+
+
 def _hf_token():
     token = os.getenv("HF_TOKEN") or os.getenv("HUGGINGFACEHUB_API_TOKEN")
     if not token:
@@ -52,7 +56,15 @@ def _get_ollama(temperature):
 
 def ask_raw(prompt, temperature=TEMPERATURE):
     """Plain string in, string out. Used by the agent, the judges, and the analysers.
-    temperature=0 gives deterministic output for format-strict extraction."""
+    temperature=0 gives deterministic output for format-strict extraction.
+    Any provider failure is raised as LLMError, so callers have one error to handle."""
+    try:
+        return _call_provider(prompt, temperature)
+    except Exception as e:
+        raise LLMError(f"{LLM_PROVIDER} call failed: {e}") from e
+
+
+def _call_provider(prompt, temperature):
     if LLM_PROVIDER == "huggingface":
         import requests
         resp = requests.post(

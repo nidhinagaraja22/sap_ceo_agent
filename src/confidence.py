@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
-from src.retrieve import retrieve
+from src.retrieve import retrieve, score_hits
 
 # The gate works in two stages.
 # Stage 1 is a cheap cosine pre-filter. A chunk only counts as support if it clears
@@ -28,7 +28,7 @@ from src.retrieve import retrieve
 # Stage 2 is an LLM entailment check that confirms the evidence really supports the claim
 # rather than just sharing some words. Cosine can't tell the difference, so the LLM fills
 # that gap.
-from config.settings import REL_THRESHOLD, STRONG_THRESHOLD, TOP_K
+from config.settings import REL_THRESHOLD, STRONG_THRESHOLD, TOP_K, CHUNK_SIZE
 
 # weights (sum = 1.0)
 W_SUPPORT = 0.4
@@ -36,8 +36,10 @@ W_DIVERSITY = 0.35
 W_RELEVANCE = 0.25
 
 
-def score_claim(claim, k=TOP_K):
-    hits = retrieve(claim, k=k)
+def score_claim(claim, k=TOP_K, hits=None):
+    """Stage 1. By default the claim is checked against the knowledge base. Pass `hits` to
+    check it against evidence already collected, such as live web results."""
+    hits = retrieve(claim, k=k) if hits is None else score_hits(claim, hits)[:k]
     supporting = [h for h in hits if h["score"] >= REL_THRESHOLD]
     top_score = max((h["score"] for h in hits), default=0.0)
 
@@ -86,17 +88,17 @@ def score_claim(claim, k=TOP_K):
         "evidence": [
             {"title": h["title"], "source_type": h["source_type"],
              "url": h["url"], "score": h["score"],
-             "text": h["text"][:300]}     # carry text so the LLM judge can actually verify
+             "text": h["text"][:CHUNK_SIZE]}   # full chunk, so the LLM judge sees all of it
             for h in supporting[:3]       # top-3 citations
         ],
     }
 
 
-def verify_claim(claim, k=TOP_K):
+def verify_claim(claim, k=TOP_K, hits=None):
     """STAGE 2: cosine score first, then LLM entailment check.
     Cosine knows TOPIC; the LLM confirms the evidence actually ENTAILS the claim.
     Downgrades to REJECTED if the LLM says the evidence doesn't support it."""
-    base = score_claim(claim, k=k)
+    base = score_claim(claim, k=k, hits=hits)
     if base["label"] == "REJECTED" or not base["evidence"]:
         return base  # stage-1 already killed it; no LLM call needed
 
@@ -109,7 +111,7 @@ def verify_claim(claim, k=TOP_K):
         f"CLAIM: {claim}\nEVIDENCE:\n{ev}\n\n"
         "First word YES or NO, then one short reason."
     )
-    verdict = ask_raw(prompt).strip()
+    verdict = ask_raw(prompt, temperature=0).strip()   # 0 = same verdict every run
     supported = verdict.upper().startswith("YES")
     base["llm_verdict"] = verdict
     if not supported:

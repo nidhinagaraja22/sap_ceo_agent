@@ -24,15 +24,22 @@ transformers>=4.40.0           # FinBERT sentiment (also pulled by sentence-tran
 torch>=2.2.0                   # backend for transformers / sentence-transformers
 
 # --- LLM ---
-huggingface_hub>=0.28.0        # Hugging Face Inference API (default provider; needs HF_TOKEN)
-langchain-ollama>=0.2.0        # optional local fallback (set LLM_PROVIDER="ollama")
+huggingface_hub>=0.28.0        # Hugging Face Inference API (optional; needs HF_TOKEN)
+langchain-ollama>=0.2.0        # default provider: local LLM through Ollama
 
 # --- Agent orchestration ---
 langgraph>=0.2.0               # StateGraph orchestrates the agent workflow (src/agent_graph.py)
 
 # --- Dashboard (Day 5) ---
-streamlit>=1.40.0
+streamlit>=1.40.0,<1.70      # 1.70+ may drop use_container_width
 plotly>=5.20.0
+
+# --- API + tests ---
+fastapi>=0.115.0
+uvicorn>=0.30.0
+pydantic>=2.7.0
+pytest>=8.0.0
+httpx>=0.27.0                  # used by the FastAPI test client
 
 # --- Utils ---
 pandas>=2.2.0

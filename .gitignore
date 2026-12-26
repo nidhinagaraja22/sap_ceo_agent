@@ -10,3 +10,6 @@ __pycache__/
 data/raw/
 data/processed/
 data/chroma/
+
+# macOS
+.DS_Store
